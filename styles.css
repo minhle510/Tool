@@ -1,0 +1,363 @@
+/* ============================================================
+   Công cụ soạn thảo hợp đồng — Kinson (Admin tool)
+   Font mặc định giao diện; riêng preview dùng Times New Roman.
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+:root {
+  --xanh: #1f6feb;
+  --xanh-dam: #144a9e;
+  --xam-nen: #eef1f5;
+  --xam-vien: #d3d9e0;
+  --xam-chu: #57606a;
+  --do: #d1242f;
+  --xanh-la: #1a7f37;
+  --sidebar-w: 560px;   /* rộng mặc định; kéo splitter để đổi, lưu localStorage */
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  color: #1c2128;
+  background: var(--xam-nen);
+}
+
+/* ---------- Thanh điều hướng (tab) ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-bottom: 1px solid var(--xam-vien);
+  padding: 10px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.topbar .logo {
+  font-weight: 700;
+  color: var(--xanh-dam);
+  margin-right: 12px;
+  white-space: nowrap;
+}
+.tab-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--xam-chu);
+}
+.tab-btn:hover { background: var(--xam-nen); }
+.tab-btn.active {
+  background: var(--xanh);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ---------- Bố cục tab ---------- */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Tab 1: 2 cột + thanh kéo (splitter) ở giữa */
+.split {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 6px 1fr;
+  gap: 0;
+  height: calc(100vh - 57px);
+}
+.split.dragging { cursor: col-resize; user-select: none; }
+.form-col {
+  overflow-y: auto;
+  padding: 16px;
+  background: #fff;
+}
+/* Thanh kéo chỉnh độ rộng sidebar */
+.splitter {
+  background: var(--xam-vien);
+  cursor: col-resize;
+  position: relative;
+  transition: background .15s;
+}
+.splitter::after {
+  content: "";
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px; height: 44px;
+  background: #fff; border-radius: 3px; opacity: .8;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.06);
+}
+.splitter:hover, .split.dragging .splitter { background: var(--xanh); }
+.preview-col {
+  overflow: auto;
+  padding: 12px;
+  background: #cbd1da;               /* nền vùng văn bản nhạt hơn */
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ---------- Form ---------- */
+.field { margin-bottom: 10px; }
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #37404a;
+  font-size: 13px;
+}
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--xam-vien);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.field textarea { resize: vertical; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+fieldset {
+  border: 1px solid var(--xam-vien);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 0 0 14px 0;
+}
+fieldset legend {
+  font-weight: 700;
+  color: var(--xanh-dam);
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.radio-inline { display: flex; gap: 16px; align-items: center; }
+.radio-inline label { font-weight: 600; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+.opt { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; cursor: pointer; }
+.badge {
+  background: var(--xanh); color: #fff; font-size: 11px;
+  padding: 1px 8px; border-radius: 10px; font-weight: 600;
+}
+.badge:empty { display: none; }
+
+/* Bảng nhập trong form (hàng hóa, đợt) */
+.mini-table { width: 100%; border-collapse: collapse; }
+.mini-table th, .mini-table td {
+  border: 1px solid var(--xam-vien);
+  padding: 4px;
+  font-size: 12px;
+  text-align: center;
+}
+.mini-table th { background: var(--xam-nen); font-size: 11px; }
+.mini-table input, .mini-table textarea {
+  width: 100%; border: none; padding: 4px; font-size: 12px; text-align: center;
+  font-family: inherit; background: transparent;
+}
+.mini-table textarea { text-align: left; resize: vertical; }
+.mini-table .thanh-tien { font-weight: 600; white-space: nowrap; }
+.mini-table .col-ten input, .mini-table .col-ten textarea { text-align: left; }
+
+.btn {
+  border: 1px solid var(--xam-vien);
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #37404a;
+}
+.btn:hover { background: var(--xam-nen); }
+.btn.primary { background: var(--xanh); color: #fff; border-color: var(--xanh); }
+.btn.primary:hover { background: var(--xanh-dam); }
+.btn.green { background: var(--xanh-la); color: #fff; border-color: var(--xanh-la); }
+.btn.small { padding: 4px 8px; font-size: 12px; }
+.btn.danger { color: var(--do); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+.hint { font-size: 12px; color: var(--xam-chu); margin: 4px 0 0; }
+.tong-box {
+  background: var(--xam-nen);
+  border: 1px solid var(--xam-vien);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+}
+.tong-box .line { display: flex; justify-content: space-between; margin: 3px 0; }
+.tong-box .grand { font-weight: 700; color: var(--xanh-dam); font-size: 15px; }
+.tong-box .bangchu { font-style: italic; margin-top: 6px; color: #37404a; }
+
+/* ---------- Preview khổ A4: bản liền + chế độ xem theo từng tờ ---------- */
+.page-wrap { position: relative; height: fit-content; }
+
+/* Bản liền: dùng khi tắt "xem tách trang"; cũng là bản để IN / XUẤT file */
+#preview {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 20mm;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+}
+
+/* Chế độ từng tờ A4 rời */
+#previewPaged { display: none; }
+.tp-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 20mm;
+  box-sizing: border-box;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+  margin: 0 auto 18px;                 /* khoảng cách giữa các tờ */
+  position: relative;
+  overflow: hidden;
+}
+.tp-page:last-child { margin-bottom: 0; }
+.tp-page .tp-num {                      /* số trang ở chân mỗi tờ (khi bật) */
+  position: absolute; left: 0; right: 0; bottom: 8mm;
+  text-align: center; font-size: 10.5pt; color: #555;
+}
+
+/* Bật xem theo tờ: đưa bản liền ra ngoài màn hình (vẫn đo được), hiện các tờ */
+.page-wrap.paged #preview { position: absolute; left: -10000px; top: 0; }
+.page-wrap.paged #previewPaged { display: block; }
+
+/* Typography dùng chung cho cả bản liền (#preview) và từng tờ (.tp-page) */
+#preview, .tp-page {
+  font-family: "Times New Roman", serif;
+  font-size: 13pt; line-height: 1.5; color: #000;
+}
+#preview h1, #preview h2, #preview h3,
+.tp-page h1, .tp-page h2, .tp-page h3 { text-align: center; margin: 4px 0; }
+#preview h1, .tp-page h1 { font-size: 15pt; }
+#preview h2, .tp-page h2 { font-size: 14pt; }
+#preview p, .tp-page p { margin: 4px 0; text-align: justify; }
+#preview .center, .tp-page .center { text-align: center; }
+#preview .right, .tp-page .right { text-align: right; }
+#preview .dieu, .tp-page .dieu { font-weight: bold; margin-top: 10px; }
+#preview table.hh, .tp-page table.hh { width: 100%; border-collapse: collapse; margin: 8px 0; }
+#preview table.hh th, #preview table.hh td,
+.tp-page table.hh th, .tp-page table.hh td {
+  border: 1px solid #000; padding: 5px 6px; font-size: 12pt; vertical-align: top;
+}
+#preview table.hh th, .tp-page table.hh th { text-align: center; font-weight: bold; }
+#preview table.hh td.num, .tp-page table.hh td.num { text-align: right; white-space: nowrap; }
+#preview table.hh td.ctr, .tp-page table.hh td.ctr { text-align: center; }
+#preview .sig, .tp-page .sig { width: 100%; border-collapse: collapse; margin-top: 20px; }
+#preview .sig td, .tp-page .sig td { width: 50%; text-align: center; vertical-align: top; }
+#preview .phuluc-edit, .tp-page .phuluc-edit {
+  border: 1px dashed #9aa4b0; padding: 6px; min-height: 40px; outline: none;
+}
+#preview .phuluc-edit:focus, .tp-page .phuluc-edit:focus { border-color: var(--xanh); }
+@media screen {
+  #preview .phuluc-edit:empty::before, .tp-page .phuluc-edit:empty::before {
+    content: "Dán / nhập nội dung phụ lục tại đây…";
+    color: #9aa4b0;
+  }
+}
+@media print {
+  #previewPaged { display: none !important; }
+  .page-wrap.paged #preview { position: static !important; left: auto !important; }
+}
+
+/* ---------- Modal ---------- */
+.modal-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 50;
+  align-items: center; justify-content: center;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: #fff; border-radius: 12px; padding: 18px;
+  width: 560px; max-width: 92vw; max-height: 82vh; overflow: auto;
+}
+.modal h3 { margin-top: 0; }
+.saved-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px; border: 1px solid var(--xam-vien); border-radius: 8px; margin-bottom: 8px;
+}
+.saved-item .meta { font-size: 13px; }
+.saved-item .meta small { color: var(--xam-chu); }
+
+/* ---------- Placeholder tab 2 ---------- */
+.placeholder-box {
+  max-width: 720px; margin: 60px auto; text-align: center; color: var(--xam-chu);
+  background: #fff; border: 1px dashed var(--xam-vien); border-radius: 12px; padding: 40px;
+}
+
+.settings-wrap { max-width: 680px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 12px; border: 1px solid var(--xam-vien); }
+
+/* ---------- Tab 2: Tính giá nhập & bán ---------- */
+.vc-wrap { padding: 16px 22px 40px; max-width: 1600px; }
+.vc-wrap > fieldset { background: #fff; }
+.cfg-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.cfg-row .field { margin-bottom: 0; min-width: 160px; }
+
+.quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.quick-result { margin-top: 14px; }
+.qr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.qr-card { background: var(--xam-nen); border: 1px solid var(--xam-vien); border-radius: 8px; padding: 10px 12px; }
+.qr-card .lbl { font-size: 12px; color: var(--xam-chu); }
+.qr-card .val { font-size: 17px; font-weight: 700; color: var(--xanh-dam); margin-top: 2px; }
+.qr-card.hi { background: #eaf6ee; border-color: #a6d8b6; }
+.qr-card.hi .val { color: var(--xanh-la); }
+.qr-bangchu { margin-top: 10px; font-style: italic; color: #37404a; }
+
+.vc-scroll { overflow-x: auto; border: 1px solid var(--xam-vien); border-radius: 8px; }
+.vc-grid { border-collapse: collapse; font-size: 12px; white-space: nowrap; min-width: 1500px; }
+.vc-grid th, .vc-grid td { border: 1px solid var(--xam-vien); padding: 3px 5px; text-align: center; }
+.vc-grid thead th { background: #fcd34d; font-size: 11px; line-height: 1.15; position: sticky; top: 0; z-index: 2; }
+.vc-grid input { width: 100%; min-width: 46px; border: 1px solid transparent; background: transparent; text-align: right; font-size: 12px; font-family: inherit; padding: 2px 3px; border-radius: 4px; }
+.vc-grid input:focus { border-color: var(--xanh); background: #fff; }
+.vc-grid td.txt { text-align: left; }
+.vc-grid td.txt input { text-align: left; min-width: 150px; }
+.vc-grid td.calc { background: #f1f5fb; font-weight: 600; text-align: right; }
+.vc-grid td.calc.ln { color: var(--xanh-la); }
+.vc-grid tfoot td { background: #eef1f5; font-weight: 700; text-align: right; }
+.vc-grid .xoa-vc { color: var(--do); cursor: pointer; font-weight: 700; }
+
+/* ---------- Kiểm soát ngắt trang (áp dụng cho cả in PDF lẫn xuất DOCX) ---------- */
+#preview .trang-moi { page-break-before: always; break-before: page; }
+#preview table.hh { page-break-inside: auto; }
+#preview table.hh thead { display: table-header-group; }   /* lặp tiêu đề bảng mỗi trang */
+#preview table.hh tr { page-break-inside: avoid; break-inside: avoid; }
+#preview .sig { page-break-inside: avoid; break-inside: avoid; }
+#preview .dieu, #preview h1, #preview h2, #preview h3 {
+  page-break-after: avoid; break-after: avoid;            /* không để tiêu đề mồ côi cuối trang */
+}
+#preview p { orphans: 2; widows: 2; }
+
+/* Trên màn hình: gợi ý ranh giới trang mới bằng đường nét đứt nhẹ */
+@media screen {
+  #preview .trang-moi { margin-top: 22px; border-top: 1px dashed #c4ccd6; padding-top: 14px; }
+}
+
+/* ---------- In PDF: khổ A4 chuẩn, lề 20mm ở MỌI trang ---------- */
+@media print {
+  /* Lề nằm ở @page -> áp dụng đều cho tất cả các trang (không dùng padding) */
+  @page { size: A4; margin: 20mm; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+
+  .no-print { display: none !important; }
+
+  /* Gỡ bố cục lưới để #preview chảy từ đầu trang và tự phân trang */
+  .split { display: block; height: auto; }
+  .preview-col {
+    display: block; padding: 0; margin: 0;
+    background: #fff; overflow: visible;
+  }
+  #preview {
+    width: auto; min-height: 0;
+    margin: 0; padding: 0;               /* lề đã do @page đảm nhiệm */
+    box-shadow: none;
+  }
+  #preview .phuluc-edit { border: none; padding: 0; }
+}

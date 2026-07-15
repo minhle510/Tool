@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Công cụ soạn thảo hợp đồng — Kinson</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ============ THANH ĐIỀU HƯỚNG ============ -->
+  <div class="topbar no-print">
+    <span class="logo">⚙️ KINSON · Admin</span>
+    <button class="tab-btn active" data-tab="tab-hopdong">📄 Soạn hợp đồng</button>
+    <button class="tab-btn" data-tab="tab-vanchuyen">🧮 Tính giá nhập &amp; bán</button>
+    <button class="tab-btn" data-tab="tab-bena">🏢 Cài đặt Bên A</button>
+  </div>
+
+  <!-- ============ TAB 1: SOẠN HỢP ĐỒNG ============ -->
+  <section id="tab-hopdong" class="tab-panel active">
+    <div class="split">
+
+      <!-- CỘT TRÁI: FORM -->
+      <div class="form-col no-print" id="form">
+
+        <fieldset>
+          <legend>Loại hợp đồng</legend>
+          <div class="radio-inline">
+            <label><input type="radio" name="loai" value="daiTra" checked> Đại trà (Mua bán)</label>
+            <label><input type="radio" name="loai" value="chiTiet"> Chi tiết (Kinh tế)</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Hiển thị</legend>
+          <label class="opt"><input type="checkbox" id="xemTachTrang" checked> Xem tách trang A4 <span id="soTrangBadge" class="badge"></span></label>
+          <label class="opt"><input type="checkbox" id="danhSoTrang"> Đánh số trang (chân trang)</label>
+          <p class="hint">Đường nét đứt là ranh giới trang A4 (ước lượng theo khối, không cắt ngang bảng). “Đánh số trang” chèn số trang thật vào file DOCX; với PDF, bật thêm “Headers and footers” trong hộp thoại in.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Thông tin hợp đồng</legend>
+          <div class="field">
+            <label>Số hợp đồng</label>
+            <input id="soHopDong" type="text" value="201225/HĐMB/KS-GP">
+          </div>
+          <div class="row-3">
+            <div class="field"><label>Ngày</label><input id="ngay" type="text" value="20"></div>
+            <div class="field"><label>Tháng</label><input id="thang" type="text" value="12"></div>
+            <div class="field"><label>Năm</label><input id="nam" type="text" value="2025"></div>
+          </div>
+          <div class="field">
+            <label>Địa điểm ký</label>
+            <input id="diaDiemKy" type="text" value="văn phòng Công Ty TNHH TM Dịch Vụ Kinson">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Bên B (bên mua)</legend>
+          <div class="field"><label>Tên công ty</label><input id="b_tenCty" type="text" value="CÔNG TY CỔ PHẦN CÔNG NGHỆ GREEN PLASTIC"></div>
+          <div class="field"><label>Địa chỉ</label><input id="b_diaChi" type="text" value="Tổ 8 đường Ga Đông Anh, Xã Thư Lâm, Thành phố Hà Nội, Việt Nam"></div>
+          <div class="row-2">
+            <div class="field"><label>Đại diện</label><input id="b_daiDien" type="text" value="Ông Nguyễn Đức Kiên"></div>
+            <div class="field"><label>Chức vụ</label><input id="b_chucVu" type="text" value="Giám đốc"></div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label>Mã số thuế</label><input id="b_mst" type="text" value="0107637553"></div>
+            <div class="field"><label>Điện thoại</label><input id="b_dienThoai" type="text" value="0976195626"></div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label>Số tài khoản (tùy chọn)</label><input id="b_taiKhoan" type="text" value=""></div>
+            <div class="field"><label>Ngân hàng (tùy chọn)</label><input id="b_nganHang" type="text" value=""></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Hàng hóa</legend>
+          <table class="mini-table" id="tblHangHoa">
+            <thead>
+              <tr>
+                <th style="width:26px">#</th>
+                <th>Tên sản phẩm</th>
+                <th style="width:46px">ĐVT</th>
+                <th style="width:44px">SL</th>
+                <th style="width:96px">Đơn giá</th>
+                <th style="width:96px">Thành tiền</th>
+                <th style="width:26px"></th>
+              </tr>
+            </thead>
+            <tbody id="hhBody"></tbody>
+          </table>
+          <div class="btn-row">
+            <button class="btn small" id="btnThemDong">＋ Thêm dòng</button>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Thuế suất GTGT (%)</label>
+            <input id="thueSuat" type="number" value="8" min="0" step="0.1" style="width:100px">
+          </div>
+          <div class="tong-box" id="tongBox"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Các đợt thanh toán</legend>
+          <table class="mini-table" id="tblDot">
+            <thead>
+              <tr>
+                <th style="width:34px">Đợt</th>
+                <th style="width:52px">%</th>
+                <th style="width:100px">Số tiền</th>
+                <th>Điều kiện</th>
+                <th style="width:26px"></th>
+              </tr>
+            </thead>
+            <tbody id="dotBody"></tbody>
+          </table>
+          <div class="btn-row">
+            <button class="btn small" id="btnThemDot">＋ Thêm đợt</button>
+            <button class="btn small" id="btnResetDot">↺ Mặc định theo loại HĐ</button>
+          </div>
+        </fieldset>
+
+        <fieldset id="fsPhuLuc" style="display:none">
+          <legend>Phụ lục (mẫu Chi tiết)</legend>
+          <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-weight:600">
+            <input type="checkbox" id="kemPhuLuc" checked> Kèm Phụ lục I &amp; II vào hợp đồng
+          </label>
+          <p class="hint">Nội dung phụ lục (thông số kỹ thuật, mẫu sản phẩm) chỉnh trực tiếp trên ô khung nét đứt ở bản xem trước bên phải — có thể dán rich text từ Word.</p>
+        </fieldset>
+
+        <div class="btn-row" style="position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid var(--xam-vien)">
+          <button class="btn green" id="btnLuuNhap">💾 Lưu nháp</button>
+          <button class="btn primary" id="btnPDF">🖨️ Xuất PDF</button>
+          <button class="btn primary" id="btnDOCX">⬇️ Xuất DOCX</button>
+          <button class="btn" id="btnDanhSach">📁 HĐ đã lưu</button>
+        </div>
+      </div>
+
+      <!-- THANH KÉO: chỉnh độ rộng sidebar -->
+      <div class="splitter no-print" id="splitter" title="Kéo để chỉnh độ rộng"></div>
+
+      <!-- CỘT PHẢI: PREVIEW A4 -->
+      <div class="preview-col">
+        <div class="page-wrap" id="pageWrap">
+          <div id="preview"><!-- bản liền (để in/xuất) --></div>
+          <div class="no-print" id="previewPaged"><!-- các tờ A4 rời khi bật "xem tách trang" --></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 2: TÍNH GIÁ NHẬP HÀNG TQ & GIÁ BÁN ============ -->
+  <section id="tab-vanchuyen" class="tab-panel">
+    <div class="vc-wrap">
+      <h2>🧮 Tính giá nhập hàng Trung Quốc &amp; giá bán</h2>
+
+      <!-- Cấu hình mặc định -->
+      <fieldset>
+        <legend>Cấu hình mặc định</legend>
+        <div class="cfg-row">
+          <div class="field"><label>Tỷ giá RMB → VNĐ</label><input id="cfgTyGia" type="text"></div>
+          <div class="field"><label>Đơn giá VC-VN (đ/m³)</label><input id="cfgVCVN" type="text"></div>
+          <div class="field"><label>Gross mặc định (%)</label><input id="cfgGross" type="text"></div>
+          <div class="field"><label>% Bảo hành mặc định</label><input id="cfgBH" type="text"></div>
+          <button class="btn green" id="btnLuuCauHinh">💾 Lưu cấu hình</button>
+        </div>
+        <p class="hint">Áp dụng cho Tính nhanh và làm giá trị mặc định khi thêm dòng mới ở bảng.</p>
+      </fieldset>
+
+      <!-- Chế độ B: Tính nhanh -->
+      <fieldset>
+        <legend>⚡ Tính nhanh (1 sản phẩm)</legend>
+        <div class="quick-grid">
+          <div class="field"><label>Kích thước D×R×C (mm)</label><input id="qKichThuoc" type="text" placeholder="vd: 5500x2000x2800"></div>
+          <div class="field"><label>Giá NCC (RMB)</label><input id="qGiaNCC" type="text" placeholder="0"></div>
+          <div class="field"><label>VC-TQ (RMB)</label><input id="qVcTQ" type="text" value="0"></div>
+          <div class="field"><label>Số lượng</label><input id="qSL" type="text" value="1"></div>
+        </div>
+        <div class="quick-result" id="quickResult"></div>
+      </fieldset>
+
+      <!-- Chế độ A: Bảng nhiều sản phẩm -->
+      <fieldset>
+        <legend>📋 Bảng tính giá (nhiều sản phẩm)</legend>
+        <div class="btn-row">
+          <button class="btn small" id="btnThemDongVC">＋ Thêm dòng</button>
+          <button class="btn small green" id="btnLuuBangGia">💾 Lưu bảng</button>
+          <button class="btn small primary" id="btnVCDocx">⬇️ Xuất DOCX</button>
+          <button class="btn small primary" id="btnVCPdf">🖨️ Xuất PDF</button>
+          <span class="hint" style="align-self:center">← Cuộn ngang để xem hết cột. Ô nền xám = tự tính.</span>
+        </div>
+        <div class="vc-scroll">
+          <table class="vc-grid" id="tblVC">
+            <thead>
+              <tr>
+                <th rowspan="2">STT</th>
+                <th rowspan="2">Khách hàng / Sản phẩm</th>
+                <th rowspan="2">Model</th>
+                <th colspan="3">Kích thước (mm)</th>
+                <th rowspan="2">Thể tích<br>(m³)</th>
+                <th rowspan="2">K.Lượng<br>(kg)</th>
+                <th rowspan="2">Số<br>lượng</th>
+                <th rowspan="2">Đơn giá NCC<br>(RMB)</th>
+                <th rowspan="2">TT NCC<br>(RMB)</th>
+                <th rowspan="2">Tỷ giá</th>
+                <th rowspan="2">VC-TQ<br>(RMB)</th>
+                <th rowspan="2">VC-VN<br>(VNĐ)</th>
+                <th rowspan="2">% Bảo<br>hành</th>
+                <th rowspan="2">Đơn giá vốn<br>(VNĐ)</th>
+                <th rowspan="2">TT vốn<br>(VNĐ)</th>
+                <th rowspan="2">Gross<br>(%)</th>
+                <th rowspan="2">Đơn giá bán<br>(VNĐ)</th>
+                <th rowspan="2">TT bán<br>(VNĐ)</th>
+                <th rowspan="2">Tỷ suất<br>LN</th>
+                <th rowspan="2">Lợi nhuận<br>(VNĐ)</th>
+                <th rowspan="2"></th>
+              </tr>
+              <tr>
+                <th>Dài</th><th>Rộng</th><th>Cao</th>
+              </tr>
+            </thead>
+            <tbody id="vcBody"></tbody>
+            <tfoot id="vcFoot"></tfoot>
+          </table>
+        </div>
+      </fieldset>
+    </div>
+  </section>
+
+  <!-- ============ TAB 3: CÀI ĐẶT BÊN A ============ -->
+  <section id="tab-bena" class="tab-panel">
+    <div class="settings-wrap">
+      <h2>🏢 Thông tin Bên A (cố định)</h2>
+      <p class="hint">Thông tin này được điền tự động vào mọi hợp đồng. Sửa và bấm “Lưu Bên A” để dùng cho các lần sau (lưu trong trình duyệt).</p>
+      <div class="field"><label>Tên công ty</label><input id="a_tenCty" type="text"></div>
+      <div class="field"><label>Địa chỉ</label><input id="a_diaChi" type="text"></div>
+      <div class="row-2">
+        <div class="field"><label>Đại diện</label><input id="a_daiDien" type="text"></div>
+        <div class="field"><label>Chức vụ</label><input id="a_chucVu" type="text"></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Mã số thuế</label><input id="a_mst" type="text"></div>
+        <div class="field"><label>Điện thoại</label><input id="a_dienThoai" type="text"></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Số tài khoản</label><input id="a_taiKhoan" type="text"></div>
+        <div class="field"><label>Ngân hàng</label><input id="a_nganHang" type="text"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn green" id="btnLuuBenA">💾 Lưu Bên A</button>
+        <button class="btn" id="btnResetBenA">↺ Khôi phục mặc định</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MODAL: DANH SÁCH HĐ ĐÃ LƯU ============ -->
+  <div class="modal-backdrop" id="modalDanhSach">
+    <div class="modal">
+      <h3>📁 Hợp đồng đã lưu</h3>
+      <div id="danhSachBody"></div>
+      <div class="btn-row" style="justify-content:flex-end">
+        <button class="btn" id="btnDongModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- html-docx-js: convert preview -> .docx ; JSZip: vá khổ giấy A4 -->
+  <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+  <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
