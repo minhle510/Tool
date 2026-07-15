@@ -432,6 +432,7 @@ function renderPreview() {
   ganPhuLucEvents();
   // Vẽ ranh giới trang (đọc getBoundingClientRect buộc layout đồng bộ -> số đo chuẩn)
   veTachTrang();
+  capNhatZoomMobile();
 }
 
 /* ---- Ranh giới trang A4 trực quan (mô phỏng phân trang theo khối) ---- */
@@ -445,6 +446,16 @@ function mmToPx(mm) {
     d.remove();
   }
   return mm * PXPERMM;
+}
+
+// Mobile: thu trang A4 vừa bề ngang cột preview (đặt biến CSS --m-zoom)
+function capNhatZoomMobile() {
+  const col = document.querySelector('.preview-col');
+  if (!col || !col.clientWidth) return;              // cột đang ẩn -> bỏ qua
+  const avail = col.clientWidth - 16;                // trừ padding
+  const pageW = mmToPx(210);
+  const z = (window.innerWidth <= 820 && avail < pageW) ? Math.max(0.25, avail / pageW) : 1;
+  document.documentElement.style.setProperty('--m-zoom', z.toFixed(3));
 }
 
 /* Phân trang thật: cắt nội dung bản liền (#preview) thành các tờ A4 rời (#previewPaged),
@@ -904,6 +915,7 @@ async function xuatDocx() {
 function chuyenTab(id) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === id));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  capNhatZoomMobile();   // cột preview vừa hiện lại -> tính lại zoom mobile
 }
 
 // Đổ Bên A vào form tab 3
@@ -980,7 +992,8 @@ const LS_CAUHINH = 'cauHinhVanChuyen';
 const LS_BANGGIA = 'bangGiaVanChuyen';
 
 const cauHinh_default = {
-  donGiaVCVN: 1000000,   // đ/m³ (ship TQ→VN)
+  donGiaVCVN: 1000000,   // đ/m³ (ship TQ→VN, tính theo thể tích)
+  donGiaVCVNkg: 15000,   // đ/kg (ship TQ→VN, tính theo cân nặng) — sửa theo giá thực tế
   tyGia: 4100,           // RMB→VND
   grossMacDinh: 25,      // %
   baoHanhMacDinh: 0      // % dự phòng bảo hành
@@ -1008,7 +1021,12 @@ function tinhDong(r, cfg) {
   const pctBH = parseNum(r.pctBH);
 
   const theTich = dai * rong * cao / 1e9;                 // mm³ → m³
-  const vcVN = r.vcVNManual ? parseNum(r.vcVN) : Math.round(theTich * sl * cfg.donGiaVCVN);
+  const kg = parseNum(r.kg);
+  const vcMode = r.vcMode === 'kg' ? 'kg' : 'm3';         // tính VC-VN theo cân nặng hay thể tích
+  let vcVN;
+  if (r.vcVNManual) vcVN = parseNum(r.vcVN);              // đè tay
+  else if (vcMode === 'kg') vcVN = Math.round(kg * sl * (cfg.donGiaVCVNkg || 0));
+  else vcVN = Math.round(theTich * sl * cfg.donGiaVCVN);
   const ttNCC = (giaNCC + vcTQ) * sl;                     // RMB
   const quyDoi = ttNCC * tyGia;                           // VNĐ
   const vonTruocBH = quyDoi + vcVN;
@@ -1029,7 +1047,7 @@ function tinhDong(r, cfg) {
   const loiNhuan = ttBan - ttVon;
   const tySuat = ttBan ? loiNhuan / ttBan * 100 : 0;
 
-  return { theTich, tyGia, vcVN, ttNCC, quyDoi, ttVon, donGiaVon, gross, ttBan, donGiaBan, loiNhuan, tySuat };
+  return { theTich, vcMode, tyGia, vcVN, ttNCC, quyDoi, ttVon, donGiaVon, gross, ttBan, donGiaBan, loiNhuan, tySuat };
 }
 
 // Chế độ B — hàm tính nhanh tách riêng (sau dễ thay nguồn nhập bằng LLM)
@@ -1038,6 +1056,8 @@ function tinhNhanh(input, cfg) {
   const kt = tachKichThuoc(input.kichThuoc);
   const row = {
     dai: kt.dai, rong: kt.rong, cao: kt.cao,
+    kg: parseNum(input.kg),
+    vcMode: input.vcMode === 'kg' ? 'kg' : 'm3',
     sl: parseNum(input.sl) || 1,
     giaNCC: parseNum(input.giaNCC), vcTQ: parseNum(input.vcTQ),
     tyGia: cfg.tyGia, pctBH: cfg.baoHanhMacDinh,
@@ -1075,7 +1095,7 @@ function layBangGia() {
 function dongVCMoi() {
   const cfg = layCauHinh();
   return { khach: '', model: '', dai: '', rong: '', cao: '', kg: '', sl: 1,
-    giaNCC: 0, tyGia: cfg.tyGia, vcTQ: 0, vcVN: '', vcVNManual: false,
+    giaNCC: 0, tyGia: cfg.tyGia, vcTQ: 0, vcVN: '', vcVNManual: false, vcMode: 'm3',
     pctBH: cfg.baoHanhMacDinh, banMode: 'gross', gross: cfg.grossMacDinh, donGiaBan: 0 };
 }
 
@@ -1102,7 +1122,13 @@ function veBangGia() {
       <td class="calc" data-c="ttNCC">${fmt(c.ttNCC)}</td>
       <td><input data-f="tyGia" value="${esc(r.tyGia)}"></td>
       <td><input data-f="vcTQ" value="${esc(r.vcTQ)}"></td>
-      <td><input data-f="vcVN" value="${vcVNval}"></td>
+      <td class="vc-vn-cell">
+        <select data-f="vcMode" class="vc-mode">
+          <option value="m3"${r.vcMode !== 'kg' ? ' selected' : ''}>m³</option>
+          <option value="kg"${r.vcMode === 'kg' ? ' selected' : ''}>kg</option>
+        </select>
+        <input data-f="vcVN" value="${vcVNval}">
+      </td>
       <td><input data-f="pctBH" value="${esc(r.pctBH)}"></td>
       <td class="calc" data-c="donGiaVon">${fmt(c.donGiaVon)}</td>
       <td class="calc" data-c="ttVon">${fmt(c.ttVon)}</td>
@@ -1163,13 +1189,14 @@ function capNhatTongVC() {
 function veTinhNhanh() {
   const c = tinhNhanh({
     kichThuoc: $('qKichThuoc').value, giaNCC: $('qGiaNCC').value,
-    vcTQ: $('qVcTQ').value, sl: $('qSL').value
+    vcTQ: $('qVcTQ').value, sl: $('qSL').value,
+    kg: $('qKg').value, vcMode: $('qVcMode').value
   });
   const card = (lbl, val, hi) => `<div class="qr-card${hi ? ' hi' : ''}"><div class="lbl">${lbl}</div><div class="val">${val}</div></div>`;
   $('quickResult').innerHTML = `
     <div class="qr-grid">
       ${card('Thể tích', fmtM3(c.theTich) + ' m³')}
-      ${card('VC-VN (ship TQ→VN)', fmt(c.vcVN) + ' đ')}
+      ${card('VC-VN (' + (c.vcMode === 'kg' ? 'theo kg' : 'theo m³') + ')', fmt(c.vcVN) + ' đ')}
       ${card('Thành tiền vốn', fmt(c.ttVon) + ' đ')}
       ${card('Đơn giá vốn', fmt(c.donGiaVon) + ' đ')}
       ${card('Giá bán (gross ' + fmtPct(c.gross) + ')', fmt(c.ttBan) + ' đ', true)}
@@ -1272,11 +1299,13 @@ function initTab2() {
   // Cấu hình
   $('cfgTyGia').value = cfg.tyGia;
   $('cfgVCVN').value = cfg.donGiaVCVN;
+  $('cfgVCVNkg').value = cfg.donGiaVCVNkg;
   $('cfgGross').value = cfg.grossMacDinh;
   $('cfgBH').value = cfg.baoHanhMacDinh;
   $('btnLuuCauHinh').addEventListener('click', () => {
     const moi = {
       donGiaVCVN: parseNum($('cfgVCVN').value),
+      donGiaVCVNkg: parseNum($('cfgVCVNkg').value),
       tyGia: parseNum($('cfgTyGia').value),
       grossMacDinh: parseNum($('cfgGross').value),
       baoHanhMacDinh: parseNum($('cfgBH').value)
@@ -1287,7 +1316,10 @@ function initTab2() {
   });
 
   // Tính nhanh
-  ['qKichThuoc', 'qGiaNCC', 'qVcTQ', 'qSL'].forEach(id => $(id).addEventListener('input', veTinhNhanh));
+  ['qKichThuoc', 'qGiaNCC', 'qVcTQ', 'qSL', 'qKg', 'qVcMode'].forEach(id => {
+    $(id).addEventListener('input', veTinhNhanh);
+    $(id).addEventListener('change', veTinhNhanh);
+  });
   veTinhNhanh();
 
   // Bảng giá
@@ -1302,6 +1334,7 @@ function initTab2() {
       if (String(e.target.value).trim() === '') { r.vcVNManual = false; r.vcVN = ''; }
       else { r.vcVNManual = true; r.vcVN = parseNum(e.target.value); }
     }
+    else if (f === 'vcMode') { r.vcMode = e.target.value; }
     else if (f === 'khach' || f === 'model' || f === 'dai' || f === 'rong' || f === 'cao' || f === 'kg') { r[f] = e.target.value; }
     else { r[f] = parseNum(e.target.value); }
     capNhatDongVC(i);
@@ -1427,8 +1460,13 @@ function init() {
   // Tab 2 — Tính giá nhập & bán
   initTab2();
 
+  // Mobile: tính lại zoom trang khi xoay/đổi kích thước màn hình
+  let rzTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(rzTimer); rzTimer = setTimeout(capNhatZoomMobile, 150); });
+
   // Vẽ lần đầu
   veLaiTatCa();
+  capNhatZoomMobile();
 }
 
 document.addEventListener('DOMContentLoaded', init);

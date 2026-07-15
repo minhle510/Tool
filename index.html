@@ -159,6 +159,7 @@
         <div class="cfg-row">
           <div class="field"><label>Tỷ giá RMB → VNĐ</label><input id="cfgTyGia" type="text"></div>
           <div class="field"><label>Đơn giá VC-VN (đ/m³)</label><input id="cfgVCVN" type="text"></div>
+          <div class="field"><label>Đơn giá VC-VN (đ/kg)</label><input id="cfgVCVNkg" type="text"></div>
           <div class="field"><label>Gross mặc định (%)</label><input id="cfgGross" type="text"></div>
           <div class="field"><label>% Bảo hành mặc định</label><input id="cfgBH" type="text"></div>
           <button class="btn green" id="btnLuuCauHinh">💾 Lưu cấu hình</button>
@@ -171,6 +172,10 @@
         <legend>⚡ Tính nhanh (1 sản phẩm)</legend>
         <div class="quick-grid">
           <div class="field"><label>Kích thước D×R×C (mm)</label><input id="qKichThuoc" type="text" placeholder="vd: 5500x2000x2800"></div>
+          <div class="field"><label>Khối lượng (kg)</label><input id="qKg" type="text" value="0"></div>
+          <div class="field"><label>Tính VC-VN theo</label>
+            <select id="qVcMode"><option value="m3">Thể tích (m³)</option><option value="kg">Cân nặng (kg)</option></select>
+          </div>
           <div class="field"><label>Giá NCC (RMB)</label><input id="qGiaNCC" type="text" placeholder="0"></div>
           <div class="field"><label>VC-TQ (RMB)</label><input id="qVcTQ" type="text" value="0"></div>
           <div class="field"><label>Số lượng</label><input id="qSL" type="text" value="1"></div>
